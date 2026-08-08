@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent Phishing URL Detection</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #080c14;
+            --card-bg: rgba(17, 24, 39, 0.7);
+            --primary: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.3);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.3);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.1) 0%, transparent 40%);
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+            z-index: 10;
+        }
+
+        /* Glassmorphic Card */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 45px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            transition: all 0.4s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.25);
+            box-shadow: 0 30px 60px -10px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Logo & Header */
+        .shield-icon {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #818cf8, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 4px 12px var(--primary-glow));
+            animation: pulse 3s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); filter: drop-shadow(0 4px 12px var(--primary-glow)); }
+            100% { transform: scale(1.05); filter: drop-shadow(0 6px 20px rgba(99, 102, 241, 0.6)); }
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            background: linear-gradient(to right, #ffffff, #e2e8f0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin-bottom: 35px;
+            font-weight: 300;
+        }
+
+        /* Form Controls */
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        .input-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            transition: color 0.3s ease;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 20px 18px 55px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            color: white;
+            font-size: 1.05rem;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        input[type="text"]:focus + .input-icon {
+            color: var(--primary);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #6366f1, #4f46e5);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(99, 102, 241, 0.6);
+            background: linear-gradient(135deg, #4f46e5, #4338ca);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Result Panel */
+        .result-panel {
+            margin-top: 35px;
+            border-radius: 16px;
+            padding: 25px;
+            display: none;
+            animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            border: 1px solid transparent;
+            text-align: left;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-panel.safe {
+            background: rgba(16, 185, 129, 0.05);
+            border-color: rgba(16, 185, 129, 0.2);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.05);
+        }
+
+        .result-panel.phishing {
+            background: rgba(239, 68, 68, 0.05);
+            border-color: rgba(239, 68, 68, 0.2);
+            box-shadow: 0 10px 30px rgba(239, 68, 68, 0.05);
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-icon {
+            font-size: 1.8rem;
+            margin-right: 15px;
+        }
+
+        .safe .result-icon { color: var(--success); }
+        .phishing .result-icon { color: var(--danger); }
+
+        .result-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .result-desc {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            line-height: 1.5;
+            word-break: break-all;
+        }
+
+        /* Probability Bar */
+        .probability-container {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .prob-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        .prob-value {
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .progress-bg {
+            background: rgba(255, 255, 255, 0.05);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 5px;
+            transition: width 1s ease-in-out;
+        }
+
+        .safe .progress-bar {
+            background: linear-gradient(90deg, #10b981, #34d399);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+
+        .phishing .progress-bar {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+
+        /* Loader Animation */
+        .loader {
+            display: none;
+            margin: 30px auto 0;
+            border: 4px solid rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            border-top: 4px solid var(--primary);
+            width: 45px;
+            height: 45px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 40px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.3);
+            text-align: center;
+            font-weight: 300;
+        }
+
+        footer a {
+            color: rgba(255, 255, 255, 0.4);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+
+        footer a:hover {
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="card">
+            <div class="shield-icon">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h1>Phishing Detector</h1>
+            <p class="subtitle">BERT + LSTM Hybrid Deep Learning and Anomaly Feature Fusion</p>
+            
+            <form id="urlForm" onsubmit="detectURL(event)">
+                <div class="input-group">
+                    <input type="text" id="urlInput" placeholder="Enter web address URL to analyze (e.g. https://...) " required autocomplete="off">
+                    <span class="input-icon"><i class="fa-solid fa-link"></i></span>
+                </div>
+                <button type="submit" id="submitBtn">Analyze URL</button>
+            </form>
+            
+            <div class="loader" id="loader"></div>
+            
+            <div class="result-panel" id="resultPanel">
+                <div class="result-header">
+                    <span class="result-icon" id="resultIcon"></span>
+                    <span class="result-title" id="resultTitle">Analyzing...</span>
+                </div>
+                <div class="result-desc" id="resultDesc">URL Details</div>
+                
+                <div class="probability-container">
+                    <div class="prob-labels">
+                        <span>Phishing Risk Score</span>
+                        <span class="prob-value" id="probValue">0.0%</span>
+                    </div>
+                    <div class="progress-bg">
+                        <div class="progress-bar" id="progressBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        B.Tech CE/IT Semester 7 Engineering Project II — <a href="file:///d:/Phising%20URL%20Detection/Phishing_URL_Detection_Project_Spec.md">Project Spec Reference</a>
+    </footer>
+
+    <script>
+        async function detectURL(event) {
+            event.preventDefault();
+            
+            const urlInput = document.getElementById('urlInput').value.trim();
+            const submitBtn = document.getElementById('submitBtn');
+            const loader = document.getElementById('loader');
+            const resultPanel = document.getElementById('resultPanel');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultDesc = document.getElementById('resultDesc');
+            const probValue = document.getElementById('probValue');
+            const progressBar = document.getElementById('progressBar');
+
+            if (!urlInput) return;
+
+            // Reset UI states
+            submitBtn.disabled = true;
+            loader.style.display = 'block';
+            resultPanel.style.display = 'none';
+            resultPanel.className = 'result-panel'; // clear classes
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: urlInput })
+                });
+
+                const data = await response.json();
+                
+                loader.style.display = 'none';
+                submitBtn.disabled = false;
+
+                if (data.error) {
+                    // Show error state in result panel
+                    resultPanel.style.display = 'block';
+                    resultPanel.classList.add('phishing');
+                    resultIcon.className = 'result-icon fa-solid fa-triangle-exclamation';
+                    resultTitle.innerText = "System Notification";
+                    resultDesc.innerText = data.error;
+                    probValue.innerText = "N/A";
+                    progressBar.style.width = "0%";
+                    return;
+                }
+
+                // UI updates based on prediction
+                resultPanel.style.display = 'block';
+                resultDesc.innerText = `Analyzed Target: ${data.url}`;
+                
+                const percent = (data.phishing_probability * 100).toFixed(2);
+                probValue.innerText = `${percent}%`;
+                progressBar.style.width = `${percent}%`;
+
+                if (data.prediction === 1) {
+                    resultPanel.classList.add('phishing');
+                    resultIcon.className = 'result-icon fa-solid fa-circle-exclamation';
+                    resultTitle.innerText = "SUSPICIOUS PHISHING ALERT";
+                } else {
+                    resultPanel.classList.add('safe');
+                    resultIcon.className = 'result-icon fa-solid fa-circle-check';
+                    resultTitle.innerText = "LEGITIMATE SECURE URL";
+                }
+
+            } catch (err) {
+                loader.style.display = 'none';
+                submitBtn.disabled = false;
+                
+                resultPanel.style.display = 'block';
+                resultPanel.classList.add('phishing');
+                resultIcon.className = 'result-icon fa-solid fa-circle-xmark';
+                resultTitle.innerText = "Connection Failure";
+                resultDesc.innerText = "An error occurred while connecting to the backend prediction server. Check app console.";
+                probValue.innerText = "N/A";
+                progressBar.style.width = "0%";
+            }
+        }
+    </script>
+</body>
+</html>

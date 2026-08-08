@@ -1,0 +1,9 @@
+columns:
+  url: object
+  label: int64
+
+numerical_columns:
+  - label
+
+categorical_columns:
+  - url

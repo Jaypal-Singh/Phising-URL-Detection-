@@ -1,0 +1,40 @@
+# Virtual Environment
+.venv/
+venv/
+
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Project specific data, models, logs and outputs
+Artifacts/
+data/
+logs/
+models/
+outputs/
+
+# Packaging and distribution
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+*.egg
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# OS specific files
+.DS_Store
+Thumbs.db
